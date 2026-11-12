@@ -42,8 +42,8 @@ RUN set -x && \
       imagemagick-svg \
       imagemagick-heic \
       libheif \
+      php${PHP_VERSION} \
       php${PHP_VERSION}-fpm \
-      php${PHP_VERSION}-cli \
       php${PHP_VERSION}-bcmath \
       php${PHP_VERSION}-exif \
       php${PHP_VERSION}-gd \
@@ -52,7 +52,6 @@ RUN set -x && \
       php${PHP_VERSION}-mbstring \
       php${PHP_VERSION}-mysqli \
       php${PHP_VERSION}-odbc \
-      php${PHP_VERSION}-opcache \
       php${PHP_VERSION}-pdo \
       php${PHP_VERSION}-pgsql \
       php${PHP_VERSION}-soap \
@@ -70,7 +69,6 @@ RUN set -x && \
       php${PHP_VERSION}-ftp \
       php${PHP_VERSION}-gettext \
       php${PHP_VERSION}-iconv \
-      php${PHP_VERSION}-json \
       php${PHP_VERSION}-openssl \
       php${PHP_VERSION}-pcntl \
       php${PHP_VERSION}-pdo_dblib \
@@ -89,12 +87,6 @@ RUN set -x && \
       php${PHP_VERSION}-xmlwriter \
       ssmtp \
       su-exec \
-    && \
-    echo 'https://dl-cdn.alpinelinux.org/alpine/edge/testing' >> /etc/apk/repositories && \
-    cat /etc/apk/repositories && \
-    apk update --no-cache && \
-    apk add --no-cache --virtual=run-deps-testing \
-      php${PHP_VERSION}-pecl-mcrypt \
     && \
     php${PHP_VERSION} -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" && \
     [ "$(sha256sum composer-setup.php | awk '{print $1}')" = "${COMPOSER_INSTALLER_SHA256}" ] && \
