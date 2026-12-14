@@ -1,0 +1,7 @@
+#!/command/with-contenv sh
+
+# Re-own the web root only when something is not owned by appuser,
+# so steady-state startups stay cheap on large trees.
+if [ -n "$(find /var/www/html/default -not -user appuser -print -quit 2>/dev/null)" ]; then
+  chown -R appuser:appuser /var/www/html/default
+fi

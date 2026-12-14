@@ -1,26 +1,19 @@
-FROM alpine:3.24.4
+FROM digrouz/alpine-s6:latest
 LABEL maintainer="DI GREGORIO Nicolas <nicolas.digregorio@gmail.com>"
 
 ARG PHP_VERSION=85
-ARG PHPUNIT_VERSION=11
-ARG PHP_MEMORY_LIMIT=256M
-ARG PHP_OPCACHE_INTERNED_STRINGS_BUFFER=16
 ARG COMPOSER_INSTALLER_SHA256=aad0c40a36d9938664f5a34eb2ed39dbc1021792f9706dbcb9cd6d8001227c99
 
 ### Environment variables
 ENV LANG=en_US.UTF-8 \
     LANGUAGE=en_US.UTF-8 \
     TERM=xterm \
-    APPUSER=php-fpm \
-    APPGID=10001 \
-    APPUID=10001 \
-    PHP_VERSION=${PHP_VERSION} \
-    PHPUNIT_VERSION=${PHPUNIT_VERSION} 
-ENV PHP_CONF_PREFIX=/etc/
-ENV PHP_FPM_CONF=${PHP_CONF_PREFIX}php${PHP_VERSION}/php-fpm.conf \
+    PHP_VERSION=${PHP_VERSION}
+ENV PHP_CONF_PREFIX=/etc/ \
+    PHP_FPM_CONF=${PHP_CONF_PREFIX}php${PHP_VERSION}/php-fpm.conf \
     PHP_FPM_POOL_CONF=${PHP_CONF_PREFIX}php${PHP_VERSION}/php-fpm.d/www.conf \
     PHP_INI=${PHP_CONF_PREFIX}php${PHP_VERSION}/php.ini \
-    PHP_APCU_CONF=${PHP_CONF_PREFIX}php${PHP_VERSION}/conf.d/apcu.ini \
+    PHP_INI_D=${PHP_CONF_PREFIX}php${PHP_VERSION}/conf.d \
     PHP_FPM_LOGFILE=/var/log/php${PHP_VERSION}/www-error.log
 
 # Copy config files
@@ -28,14 +21,8 @@ COPY root/ /
 
 ### Install Application
 RUN set -x && \
-    chmod 1777 /tmp && \
-    . /usr/local/bin/docker-entrypoint-functions.sh && \
-    MYUSER="${APPUSER}" && \
-    MYUID="${APPUID}" && \
-    MYGID="${APPGID}" && \
-    ConfigureUser && \
-    apk update --no-cache && \
-    apk add --no-cache --virtual=run-deps \
+    apk upgrade --no-cache && \
+    apk add --no-cache \
       bash \
       ffmpeg \
       icu-data-full \
@@ -86,64 +73,22 @@ RUN set -x && \
       php${PHP_VERSION}-xmlreader \
       php${PHP_VERSION}-xmlwriter \
       ssmtp \
-      su-exec \
     && \
     php${PHP_VERSION} -r "copy('https://getcomposer.org/installer', 'composer-setup.php');" && \
     [ "$(sha256sum composer-setup.php | awk '{print $1}')" = "${COMPOSER_INSTALLER_SHA256}" ] && \
     php${PHP_VERSION} composer-setup.php --install-dir=/usr/local/bin --filename=composer && \
     php${PHP_VERSION} -r "unlink('composer-setup.php');" && \
-    php${PHP_VERSION} -r "copy('https://phar.phpunit.de/phpunit-${PHPUNIT_VERSION}.phar', 'phpunit');" && \
-    chmod +x phpunit && \
-    mv phpunit /usr/local/bin/ && \
-    sed -i \
-      -e "s|upload_max_filesize\s*=.*|upload_max_filesize = 100M|g" \
-      -e "s|max_file_uploads\s*=.*|max_file_uploads = 50|g" \
-      -e "s|post_max_size\s*=.*|post_max_size = 100M|g" \
-      -e "s|;cgi.fix_pathinfo\s*=.*|cgi.fix_pathinfo = 0|g" \
-      -e "s|;date.timezone\s*=.*|date.timezone = Europe/Paris|g" \
-      -e "s|memory_limit\s*=.*|memory_limit = ${PHP_MEMORY_LIMIT}|g" \
-      -e "s|;opcache.interned_strings_buffer\s*=.*|opcache.interned_strings_buffer=${PHP_OPCACHE_INTERNED_STRINGS_BUFFER}|g" \
-    ${PHP_INI} && \
-    sed -i \
-      -e "s|;*daemonize\s*=\s*yes|daemonize = no|g" \
-    ${PHP_FPM_CONF} && \
-    sed -i \
-      -e "s|user\s*=.*|user = php-fpm|g" \
-      -e "s|group\s*=.*|group = php-fpm|g" \
-      -e "s|listen\s*=.*|listen = 0.0.0.0:9000|g" \
-      -e "s|listen.allowed_clients\s*=.*|;listen.allowed_clients = 127.0.0.1|g" \
-      -e "s|pm.max_children\s*=.*|pm.max_children = 20|g" \
-      -e "s|pm.start_servers\s*=.*|pm.start_servers = 2|g" \
-      -e "s|pm.min_spare_servers\s*=.*|pm.min_spare_servers = 1|g" \
-      -e "s|pm.max_spare_servers\s*=.*|pm.max_spare_servers = 3|g" \
-      -e "s|;catch_workers_output\s*=.*|catch_workers_output = yes|g" \
-      -e "s|;clear_env\s*=.*|clear_env = no|g" \
-    ${PHP_FPM_POOL_CONF} && \
-    sed -i \
-      -e "s|apc.enabled\s*=.*|apc.enabled=1|g" \
-      -e "s|[;|]apc.shm_size\s*=.*|apc.shm_size=512M|g" \
-    ${PHP_APCU_CONF} && \
+    cp root/etc/php/99-local.ini ${PHP_INI_D}/99-local.ini && \
+    cp root/etc/php/www.conf ${PHP_FPM_POOL_CONF} && \
+    rm -rf root/etc/php && \
     rm -rf ${PHP_FPM_LOGFILE} && \
     ln -snf /proc/self/fd/2 ${PHP_FPM_LOGFILE} && \
     ln -snf /usr/sbin/php-fpm${PHP_VERSION} /usr/local/bin/php-fpm && \
     ln -snf /usr/bin/php${PHP_VERSION} /usr/local/bin/php && \
     mkdir -p /var/www/html/default && \
-    mkdir -p /docker-entrypoint.d && \
-    chmod +x /usr/local/bin/docker-entrypoint.sh && \
-    ln -snf /usr/local/bin/docker-entrypoint.sh /docker-entrypoint.sh && \
     rm -rf /tmp/* \
-           /var/cache/apk/*  \
+           /var/cache/apk/* \
            /var/tmp/*
-    
-# Expose volumes
-#VOLUME ["/var/www/html/default"]
 
 # Expose ports
 EXPOSE 9000
-
-### Running User: not used, managed by docker-entrypoint.sh
-#USER wwwuser
-
-### Start php-fpm
-ENTRYPOINT ["/docker-entrypoint.sh"]
-CMD ["php-fpm"]

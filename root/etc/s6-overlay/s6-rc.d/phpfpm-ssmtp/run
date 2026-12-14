@@ -1,0 +1,10 @@
+#!/command/with-contenv sh
+
+# Generate the ssmtp configuration when an SMTP relay is provided.
+if [ -n "${DOCKRELAY}" ]; then
+  cat > /etc/ssmtp/ssmtp.conf <<EOF
+mailhub=${DOCKRELAY}
+root=${DOCKMAIL:-postmaster}
+rewriteDomain=${DOCKMAILDOMAIN:-}
+EOF
+fi
