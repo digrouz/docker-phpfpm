@@ -2,15 +2,15 @@ FROM digrouz/alpine-s6:latest
 LABEL maintainer="DI GREGORIO Nicolas <nicolas.digregorio@gmail.com>"
 
 ARG PHP_VERSION=85
-ARG COMPOSER_INSTALLER_SHA256=aad0c40a36d9938664f5a34eb2ed39dbc1021792f9706dbcb9cd6d8001227c99
+ARG COMPOSER_INSTALLER_SHA256=1f5d74f9e58c9cbc2f03c191fffe90ce6db8365e89f5524b5d84e1c0131e2e5a
 
 ### Environment variables
 ENV LANG=en_US.UTF-8 \
     LANGUAGE=en_US.UTF-8 \
     TERM=xterm \
-    PHP_VERSION=${PHP_VERSION}
-ENV PHP_CONF_PREFIX=/etc/ \
-    PHP_FPM_CONF=${PHP_CONF_PREFIX}php${PHP_VERSION}/php-fpm.conf \
+    PHP_VERSION=${PHP_VERSION} \
+    PHP_CONF_PREFIX=/etc/
+ENV PHP_FPM_CONF=${PHP_CONF_PREFIX}php${PHP_VERSION}/php-fpm.conf \
     PHP_FPM_POOL_CONF=${PHP_CONF_PREFIX}php${PHP_VERSION}/php-fpm.d/www.conf \
     PHP_INI=${PHP_CONF_PREFIX}php${PHP_VERSION}/php.ini \
     PHP_INI_D=${PHP_CONF_PREFIX}php${PHP_VERSION}/conf.d \
