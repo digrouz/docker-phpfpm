@@ -78,9 +78,6 @@ RUN set -x && \
     [ "$(sha256sum composer-setup.php | awk '{print $1}')" = "${COMPOSER_INSTALLER_SHA256}" ] && \
     php${PHP_VERSION} composer-setup.php --install-dir=/usr/local/bin --filename=composer && \
     php${PHP_VERSION} -r "unlink('composer-setup.php');" && \
-    cp root/etc/php/99-local.ini ${PHP_INI_D}/99-local.ini && \
-    cp root/etc/php/www.conf ${PHP_FPM_POOL_CONF} && \
-    rm -rf root/etc/php && \
     rm -rf ${PHP_FPM_LOGFILE} && \
     ln -snf /proc/self/fd/2 ${PHP_FPM_LOGFILE} && \
     ln -snf /usr/sbin/php-fpm${PHP_VERSION} /usr/local/bin/php-fpm && \
